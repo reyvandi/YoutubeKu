@@ -81,6 +81,18 @@ extension VideosViewController {
         return cell
     }
 
+    /// YoutubeKu: one column on a phone runs edge to edge, like YouTube.
+    private func applyEdgeToEdge(to layout: UICollectionViewFlowLayout) {
+        let edgeToEdge = columns == 1 && !usesShortsGrid
+            && UIDevice.current.userInterfaceIdiom == .phone
+        let side: CGFloat = edgeToEdge ? 0 : 8
+        if layout.sectionInset.left != side {
+            layout.sectionInset.left = side
+            layout.sectionInset.right = side
+            layout.minimumLineSpacing = edgeToEdge ? 8 : 12
+        }
+    }
+
     func updateItemSize() {
         guard let collectionView,
               let layout = collectionView
@@ -89,6 +101,7 @@ extension VideosViewController {
         else {
             return
         }
+        applyEdgeToEdge(to: layout)
         let inset = layout.sectionInset.left
             + layout.sectionInset.right
         let spacing = layout.minimumInteritemSpacing

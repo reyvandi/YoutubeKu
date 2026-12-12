@@ -15,6 +15,8 @@ class ThemeManager {
     // Cached resolved colors — recomputed only when theme changes
     private(set) var background: UIColor   = .black
     private(set) var surface: UIColor      = UIColor(white: 0.1, alpha: 1)
+    /// YoutubeKu: filter chips and other small fills (YouTube's #272727 / #F2F2F2).
+    private(set) var chip: UIColor         = UIColor(white: 0.15, alpha: 1)
     private(set) var primaryText: UIColor  = .white
     private(set) var secondaryText: UIColor = UIColor(white: 0.55, alpha: 1)
     private(set) var separator: UIColor    = UIColor(white: 0.15, alpha: 1)
@@ -41,8 +43,8 @@ class ThemeManager {
         get {
             let raw = UserDefaults.standard.string(
                 forKey: UserDefaultsKeys.Theme.mode
-            ) ?? ThemeMode.dark.rawValue
-            return ThemeMode(rawValue: raw) ?? .dark
+            ) ?? ThemeMode.auto.rawValue
+            return ThemeMode(rawValue: raw) ?? .auto
         }
         set {
             UserDefaults.standard.set(newValue.rawValue, forKey: UserDefaultsKeys.Theme.mode)
@@ -128,6 +130,16 @@ class ThemeManager {
         return hour >= start || hour < end
     }
 
+    /// `0xRRGGBB` as an opaque color.
+    static func hex(_ value: UInt32) -> UIColor {
+        UIColor(
+            red: CGFloat((value >> 16) & 0xFF) / 255,
+            green: CGFloat((value >> 8) & 0xFF) / 255,
+            blue: CGFloat(value & 0xFF) / 255,
+            alpha: 1
+        )
+    }
+
     /// The one nav-chevron style used everywhere: the global back indicator
     /// and the watch screen's custom back/minimize buttons.
     @available(iOS 13.0, *)
@@ -185,23 +197,23 @@ class ThemeManager {
     private func rebuildCache() {
         let dark = isDark
         resolvedDark = dark
-        background    = dark ? .black : UIColor(white: 0.96, alpha: 1)
-        surface       = dark ? UIColor(white: 0.1, alpha: 1) : .white
-        primaryText   = dark ? .white : UIColor(white: 0.1, alpha: 1)
-        secondaryText = dark ? UIColor(white: 0.55, alpha: 1) : UIColor(white: 0.45, alpha: 1)
-        separator     = dark ? UIColor(white: 0.15, alpha: 1) : UIColor(white: 0.88, alpha: 1)
-        accent        = UIColor(red: 1, green: 0, blue: 0, alpha: 1)
+        // YoutubeKu: the YouTube app's palette.
+        background    = dark ? Self.hex(0x0F0F0F) : .white
+        surface       = dark ? Self.hex(0x212121) : .white
+        chip          = dark ? Self.hex(0x272727) : Self.hex(0xF2F2F2)
+        primaryText   = dark ? Self.hex(0xF1F1F1) : Self.hex(0x0F0F0F)
+        secondaryText = dark ? Self.hex(0xAAAAAA) : Self.hex(0x606060)
+        separator     = dark ? Self.hex(0x3F3F3F) : Self.hex(0xE5E5E5)
+        accent        = Self.hex(0xFF0033)
         durationBackground = UIColor.black.withAlphaComponent(0.8)
-        liveBadgeBackground = UIColor(red: 1, green: 0, blue: 0, alpha: 0.9)
-        thumbnailPlaceholder = dark
-            ? UIColor(white: 0.15, alpha: 1)
-            : UIColor(white: 0.85, alpha: 1)
+        liveBadgeBackground = Self.hex(0xCC0000)
+        thumbnailPlaceholder = dark ? Self.hex(0x272727) : Self.hex(0xE5E5E5)
         newContentDot = dark
             ? UIColor(red: 62 / 255, green: 166 / 255, blue: 1, alpha: 1)
             : UIColor(red: 6 / 255, green: 95 / 255, blue: 212 / 255, alpha: 1)
-        skeletonBase    = dark ? UIColor(white: 0.13, alpha: 1) : UIColor(white: 0.88, alpha: 1)
-        skeletonShimmer = dark ? UIColor(white: 0.22, alpha: 1) : UIColor(white: 0.78, alpha: 1)
-        skeletonBlock   = dark ? UIColor(white: 0.18, alpha: 1) : UIColor(white: 0.82, alpha: 1)
+        skeletonBase    = dark ? Self.hex(0x1F1F1F) : Self.hex(0xF2F2F2)
+        skeletonShimmer = dark ? Self.hex(0x323232) : Self.hex(0xE0E0E0)
+        skeletonBlock   = dark ? Self.hex(0x272727) : Self.hex(0xE5E5E5)
         barStyle = dark ? .black : .default
         statusBarStyle = dark ? .lightContent : .default
     }
@@ -209,12 +221,14 @@ class ThemeManager {
     func applyGlobal() {
         let nav = UINavigationBar.appearance()
         nav.barStyle = barStyle
-        nav.tintColor = isDark ? .white : accent
+        // YoutubeKu: icons in the text color, as in the YouTube app
+        // (red is for the brand and progress only).
+        nav.tintColor = primaryText
         nav.titleTextAttributes = [.foregroundColor: primaryText]
 
         let tab = UITabBar.appearance()
         tab.barStyle = barStyle
-        tab.tintColor = isDark ? .white : accent
+        tab.tintColor = primaryText
 
         // Appearance only affects fields created afterwards; long-lived
         // fields (e.g. the search bar) re-apply it on theme change.

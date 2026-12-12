@@ -35,7 +35,9 @@ final class ToolbarManager {
 
     // MARK: - Install buttons in a view controller
 
-    func install(in vc: UIViewController) {
+    /// `showsBrand` (YoutubeKu, Home): the app's name on the left as in the
+    /// YouTube app, with the bell joining the buttons on the right.
+    func install(in vc: UIViewController, showsBrand: Bool = false) {
         let searchBtn = UIBarButtonItem(
             image: resizedNavBarIcon("icon_Magnifyingglass", size: 22),
             style: .plain,
@@ -50,15 +52,16 @@ final class ToolbarManager {
             action: #selector(UIViewController.toolbarOpenSettings)
         )
 
-        let profileBtn = makeProfileButton(
-            target: vc,
-            action: #selector(UIViewController.toolbarOpenProfile)
-        )
-
-        vc.navigationItem.rightBarButtonItems = [profileBtn, settingsBtn, searchBtn]
-        vc.navigationItem.leftBarButtonItem = makeBellButton(
-            target: vc,
-            action: #selector(UIViewController.toolbarOpenNotifications)
+        let profile = #selector(UIViewController.toolbarOpenProfile)
+        let profileBtn = makeProfileButton(target: vc, action: profile)
+        place(
+            [profileBtn, settingsBtn, searchBtn],
+            bell: makeBellButton(
+                target: vc,
+                action: #selector(UIViewController.toolbarOpenNotifications)
+            ),
+            in: vc.navigationItem,
+            showsBrand: showsBrand
         )
         NotificationCenter.default.addObserver(
             vc,
@@ -66,6 +69,23 @@ final class ToolbarManager {
             name: UserProfileStore.didUpdateNotification,
             object: nil
         )
+    }
+
+    private func place(
+        _ items: [UIBarButtonItem],
+        bell: UIBarButtonItem,
+        in item: UINavigationItem,
+        showsBrand: Bool
+    ) {
+        if showsBrand {
+            // profile, search, bell, settings — right to left, as in YouTube.
+            item.rightBarButtonItems = [items[0], items[2], bell, items[1]]
+            item.leftBarButtonItem = UIBarButtonItem(customView: BrandTitleView())
+            item.title = ""
+        } else {
+            item.rightBarButtonItems = items
+            item.leftBarButtonItem = bell
+        }
     }
 
     private func makeProfileButton(target: AnyObject, action: Selector) -> UIBarButtonItem {

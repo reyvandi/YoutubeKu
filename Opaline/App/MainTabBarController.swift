@@ -119,11 +119,15 @@ class MainTabBarController: UITabBarController {
     private func applyTheme() {
         let theme = ThemeManager.shared
         tabBar.barStyle = theme.barStyle
-        tabBar.tintColor = theme.isDark ? .white : theme.accent
+        // YoutubeKu: the YouTube tab bar — page-colored, text-colored icons, a hairline on top.
+        tabBar.tintColor = theme.primaryText
+        tabBar.unselectedItemTintColor = theme.primaryText.withAlphaComponent(0.75)
+        tabBar.barTintColor = theme.background
         if #available(iOS 15.0, *) {
             let appearance = UITabBarAppearance()
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = theme.surface
+            appearance.backgroundColor = theme.background
+            appearance.shadowColor = theme.separator
             tabBar.standardAppearance = appearance
             tabBar.scrollEdgeAppearance = appearance
         }

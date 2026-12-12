@@ -56,17 +56,19 @@ final class RotatingNavigationController: UINavigationController {
     @objc
     private func applyBarTheme() {
         let theme = ThemeManager.shared
-        navigationBar.tintColor = theme.isDark ? .white : theme.accent
+        navigationBar.tintColor = theme.primaryText
         if #available(iOS 13.0, *) {
             let appearance = UINavigationBarAppearance()
             appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = theme.surface
+            // YoutubeKu: the header is the page itself, without a line under it.
+            appearance.backgroundColor = theme.background
+            appearance.shadowColor = .clear
             appearance.titleTextAttributes = [.foregroundColor: theme.primaryText]
             navigationBar.standardAppearance = appearance
             navigationBar.scrollEdgeAppearance = appearance
             navigationBar.compactAppearance = appearance
         } else {
-            navigationBar.barTintColor = theme.surface
+            navigationBar.barTintColor = theme.background
             navigationBar.isTranslucent = false
             navigationBar.barStyle = theme.barStyle
             navigationBar.titleTextAttributes = [.foregroundColor: theme.primaryText]

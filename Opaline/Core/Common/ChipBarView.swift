@@ -5,7 +5,7 @@ import UIKit
 /// to channel filter chips) — takes plain labels and reports taps
 /// by index.
 final class ChipBarView: UIView {
-    static let preferredHeight: CGFloat = 44
+    static let preferredHeight: CGFloat = 48
 
     var onSelect: ((Int) -> Void)?
 
@@ -107,11 +107,12 @@ final class ChipBarView: UIView {
     private func makeChipButton(label: String, tag: Int) -> UIButton {
         let btn = UIButton(type: .system)
         btn.setTitle(label, for: .normal)
-        btn.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
-        btn.layer.cornerRadius = 14
-        btn.layer.borderWidth = 1
+        // YoutubeKu: YouTube's chips — 8pt corners, filled, no outline.
+        btn.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
+        btn.layer.cornerRadius = 8
+        btn.layer.borderWidth = 0
         btn.contentEdgeInsets = UIEdgeInsets(
-            top: 6, left: 14, bottom: 6, right: 14
+            top: 5, left: 12, bottom: 5, right: 12
         )
         btn.tag = tag
         btn.addTarget(
@@ -123,11 +124,11 @@ final class ChipBarView: UIView {
     private func makePlaceholderChip(tag: Int) -> UIButton {
         let btn = UIButton(type: .custom)
         btn.isEnabled = false
-        btn.layer.cornerRadius = 14
+        btn.layer.cornerRadius = 8
         btn.tag = tag
         NSLayoutConstraint.activate([
             btn.widthAnchor.constraint(equalToConstant: 64),
-            btn.heightAnchor.constraint(equalToConstant: 28)
+            btn.heightAnchor.constraint(equalToConstant: 32)
         ])
         let pulse = CABasicAnimation(keyPath: "opacity")
         pulse.fromValue = 1.0
@@ -157,16 +158,16 @@ final class ChipBarView: UIView {
     }
 
     private func styleButton(_ btn: UIButton, selected: Bool) {
-        let accent = ThemeManager.shared.accent
-        let textColor = ThemeManager.shared.primaryText
+        let theme = ThemeManager.shared
+        // YoutubeKu: the picked chip is inverted (white on dark, black on
+        // light), the others are soft gray fills.
         if selected {
-            btn.backgroundColor = accent
-            btn.setTitleColor(ThemeManager.shared.background, for: .normal)
-            btn.layer.borderColor = accent.cgColor
+            btn.backgroundColor = theme.primaryText
+            btn.setTitleColor(theme.background, for: .normal)
         } else {
-            btn.backgroundColor = .clear
-            btn.setTitleColor(textColor, for: .normal)
-            btn.layer.borderColor = textColor.withAlphaComponent(0.3).cgColor
+            btn.backgroundColor = theme.chip
+            btn.setTitleColor(theme.primaryText, for: .normal)
         }
+        btn.layer.borderColor = UIColor.clear.cgColor
     }
 }

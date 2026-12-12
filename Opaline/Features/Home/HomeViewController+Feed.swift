@@ -4,7 +4,7 @@ import UIKit
 
 extension HomeViewController {
     func setupToolbar() {
-        ToolbarManager.shared.install(in: self)
+        ToolbarManager.shared.install(in: self, showsBrand: true)
     }
 
     /// Adopts a feed that background refresh wrote while the app was away.

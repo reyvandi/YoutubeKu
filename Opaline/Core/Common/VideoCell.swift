@@ -4,10 +4,11 @@ import UIKit
 class VideoCell: UICollectionViewCell {
     static let reuseId = "VideoCell"
 
-    private static let avatarSize: CGFloat = 32
-    private static let hPad: CGFloat = 6
-    private static let avatarGap: CGFloat = 10
-    private static let vPadAfterThumb: CGFloat = 8
+    // YoutubeKu: the YouTube app's card metrics.
+    private static let avatarSize: CGFloat = 36
+    private static let hPad: CGFloat = 12
+    private static let avatarGap: CGFloat = 12
+    private static let vPadAfterThumb: CGFloat = 12
 
     private let thumbnail = ThumbnailImageView(frame: .zero)
     private let durationLabel = makeBadgeLabel()
@@ -24,6 +25,10 @@ class VideoCell: UICollectionViewCell {
     private let metaLabel = UILabel()
     private let menuButton = UIButton(type: .system)
     private var representedChannelId: String?
+    /// YoutubeKu: the channel and the views/date, kept apart so the grid card
+    /// can show them on one line ("Channel · 1.2M views · 2 days ago").
+    private var channelText: String?
+    private var metaText: String?
     private var cachedTitleHeight: CGFloat = 0
     /// The width the cached height was measured at. Rotation changes the
     /// width without re-configuring the cell, and a height measured against
@@ -107,6 +112,8 @@ class VideoCell: UICollectionViewCell {
         super.prepareForReuse()
         hideSkeleton()
         representedChannelId = nil
+        channelText = nil
+        metaText = nil
         thumbnail.cancel()
         channelAvatarView.cancel()
         titleLabel.text = nil
@@ -131,10 +138,10 @@ extension VideoCell {
     /// Both corner plates on the artwork are the same chip.
     private static func makeBadgeLabel() -> UILabel {
         let label = UILabel()
-        label.font = UIFont.systemFont(ofSize: 11, weight: .semibold)
+        label.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
         label.textColor = .white
         label.backgroundColor = ThemeManager.shared.durationBackground
-        label.layer.cornerRadius = 3
+        label.layer.cornerRadius = 4
         label.layer.masksToBounds = true
         label.textAlignment = .center
         return label
@@ -146,16 +153,14 @@ extension VideoCell {
     }
 
     private func setupUI() {
-        thumbnail.layer.cornerRadius = 4
+        thumbnail.layer.cornerRadius = 8
         thumbnail.layer.masksToBounds = true
         contentView.addSubview(thumbnail)
 
         progressTrack.backgroundColor = UIColor.black.withAlphaComponent(0.3)
         progressTrack.isHidden = true
         thumbnail.addSubview(progressTrack)
-        progressFill.backgroundColor = UIColor(
-            red: 1, green: 0, blue: 0, alpha: 1
-        )
+        progressFill.backgroundColor = ThemeManager.shared.accent
         thumbnail.addSubview(progressFill)
 
         thumbnail.addSubview(durationLabel)
@@ -186,13 +191,13 @@ extension VideoCell {
         channelAvatarView.isUserInteractionEnabled = true
         channelAvatarView.maxPixelSize = 96
         contentView.addSubview(channelAvatarView)
-        titleLabel.font = UIFont.systemFont(ofSize: 13, weight: .medium)
+        titleLabel.font = UIFont.systemFont(ofSize: 15, weight: .medium)
         titleLabel.numberOfLines = 2
         contentView.addSubview(titleLabel)
-        channelLabel.font = UIFont.systemFont(ofSize: 11)
+        channelLabel.font = UIFont.systemFont(ofSize: 12)
         channelLabel.isUserInteractionEnabled = true
         contentView.addSubview(channelLabel)
-        metaLabel.font = UIFont.systemFont(ofSize: 11)
+        metaLabel.font = UIFont.systemFont(ofSize: 12)
         contentView.addSubview(metaLabel)
         menuButton.setImage(resizedNavBarIcon("icon_ellipsis_vertical", size: 16), for: .normal)
         // Keeps the 40pt hit box while the glyph itself sits near the card edge.
@@ -225,6 +230,14 @@ extension VideoCell {
         return contentView.bounds.height >= cellWidth * 9.0 / 16.0
     }
 
+    /// YoutubeKu: a card as wide as the screen (the phone feed) runs its
+    /// artwork edge to edge with square corners, like the YouTube app; narrower
+    /// grid cards (iPad, rails) keep rounded artwork.
+    private var spansScreen: Bool {
+        let screenWidth = window?.bounds.width ?? UIScreen.main.bounds.width
+        return contentView.bounds.width >= screenWidth - 1
+    }
+
     private func computeTitleHeight(for width: CGFloat) -> CGFloat {
         if cachedTitleHeight > 0, cachedTitleWidth == width {
             return cachedTitleHeight
@@ -239,6 +252,10 @@ extension VideoCell {
 
     private func layoutHorizontal(cellWidth: CGFloat) {
         let cellHeight = contentView.bounds.height
+        metaLabel.isHidden = false
+        if channelLabel.text != channelText {
+            channelLabel.text = channelText
+        }
         if cellHeight >= 150 {
             layoutHorizontalTall(cellWidth: cellWidth, cellHeight: cellHeight)
         } else {
@@ -317,16 +334,8 @@ extension VideoCell {
     private func layoutGrid(cellWidth: CGFloat) {
         let thumbH = (cellWidth * 9.0 / 16.0).rounded()
         thumbnail.frame = CGRect(x: 0, y: 0, width: cellWidth, height: thumbH)
-        if !durationLabel.isHidden {
-            let dW = max(36, durationLabel.intrinsicContentSize.width + 8)
-            let dx = cellWidth - dW - 6
-            durationLabel.frame = CGRect(x: dx, y: thumbH - 24, width: dW, height: 18)
-        }
-        if !liveBadgeView.isHidden {
-            let lW = max(40, liveBadgeView.intrinsicContentSize.width + 8)
-            let lx = cellWidth - lW - 6
-            liveBadgeView.frame = CGRect(x: lx, y: thumbH - 22, width: lW, height: 14)
-        }
+        thumbnail.layer.cornerRadius = spansScreen ? 0 : 12
+        layoutGridBadges(cellWidth: cellWidth, thumbH: thumbH)
         let hp = VideoCell.hPad
         let avatarSz: CGFloat = channelAvatarView.isHidden ? 0 : VideoCell.avatarSize
         let avatarX: CGFloat = hp
@@ -337,14 +346,34 @@ extension VideoCell {
             let sz = avatarSz
             channelAvatarView.frame = CGRect(x: avatarX, y: avatarY, width: sz, height: sz)
         }
-        let titleTop = thumbH + VideoCell.hPad
-        let titleH = computeTitleHeight(for: textW - 40)
-        titleLabel.frame = CGRect(x: textX, y: titleTop, width: textW - 40, height: titleH)
-        menuButton.frame = CGRect(x: cellWidth - 40, y: titleTop, width: 40, height: 40)
-        let channelTop = titleLabel.frame.maxY + 2
-        channelLabel.frame = CGRect(x: textX, y: channelTop, width: textW, height: 14)
-        let metaTop = channelLabel.frame.maxY + 2
-        metaLabel.frame = CGRect(x: textX, y: metaTop, width: textW, height: 14)
+        let titleTop = thumbH + VideoCell.vPadAfterThumb
+        let titleW = textW - 28
+        let titleH = computeTitleHeight(for: titleW)
+        titleLabel.frame = CGRect(x: textX, y: titleTop, width: titleW, height: titleH)
+        menuButton.frame = CGRect(x: cellWidth - 40, y: titleTop - 10, width: 40, height: 40)
+        // One line under the title: "Channel · views · date".
+        let parts = [channelText, metaText].compactMap { $0 }.filter { !$0.isEmpty }
+        let line = parts.joined(separator: " · ")
+        if channelLabel.text != line {
+            channelLabel.text = line
+        }
+        metaLabel.isHidden = true
+        channelLabel.frame = CGRect(
+            x: textX, y: titleLabel.frame.maxY + 4, width: titleW, height: 16
+        )
+    }
+
+    private func layoutGridBadges(cellWidth: CGFloat, thumbH: CGFloat) {
+        if !durationLabel.isHidden {
+            let dW = max(36, durationLabel.intrinsicContentSize.width + 10)
+            let dx = cellWidth - dW - 8
+            durationLabel.frame = CGRect(x: dx, y: thumbH - 28, width: dW, height: 20)
+        }
+        if !liveBadgeView.isHidden {
+            let lW = max(44, liveBadgeView.intrinsicContentSize.width + 10)
+            let lx = cellWidth - lW - 8
+            liveBadgeView.frame = CGRect(x: lx, y: thumbH - 28, width: lW, height: 20)
+        }
     }
 }
 
@@ -367,7 +396,7 @@ extension VideoCell {
     @objc
     private func applyTheme() {
         let theme = ThemeManager.shared
-        backgroundColor = theme.surface
+        backgroundColor = theme.background
         titleLabel.textColor = theme.primaryText
         channelLabel.textColor = theme.secondaryText
         metaLabel.textColor = theme.secondaryText
@@ -382,6 +411,8 @@ extension VideoCell {
         showDownloadState(of: nil)
         hideSkeleton()
         titleLabel.text = nil
+        channelText = nil
+        metaText = nil
         channelLabel.text = nil
         metaLabel.text = nil
         thumbnail.image = nil
@@ -407,11 +438,13 @@ extension VideoCell {
         menuButton.isHidden = false
         representedChannelId = video.channelId
         titleLabel.text = video.title
-        channelLabel.text = video.channelName
-        metaLabel.text = VideoCardHelper.metaText(
+        channelText = video.channelName
+        metaText = VideoCardHelper.metaText(
             viewCount: video.viewCount,
             publishedAt: video.publishedAt
         )
+        channelLabel.text = channelText
+        metaLabel.text = metaText
         VideoCardHelper.loadChannelAvatar(
             for: video,
             into: channelAvatarView
